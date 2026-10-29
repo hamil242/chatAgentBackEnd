@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25-jdk AS build
+FROM docker.io/library/eclipse-temurin:25-jdk AS build
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ RUN chmod +x gradlew \
     && test -n "$JAR" \
     && cp "$JAR" /app/app.jar
 
-FROM eclipse-temurin:25-jre
+FROM docker.io/library/eclipse-temurin:25-jre
 
 WORKDIR /app
 
