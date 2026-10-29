@@ -25,3 +25,8 @@ out/
 .DS_Store
 Thumbs.db
 *.log
+
+# SSH private keys
+git_ssh_*
+id_rsa
+id_ed25519

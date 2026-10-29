@@ -1,0 +1,16 @@
+.git
+.github
+.gradle
+build
+bin
+out
+config
+.env
+.env.*
+!.env.example
+!.env.*.example
+.vscode
+.idea
+*.iml
+.DS_Store
+git_ssh_*

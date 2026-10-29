@@ -1,0 +1,73 @@
+name: Build and Deploy Rumi Backend
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and Deploy on Rumi
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify deployment configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f Dockerfile
+          test -f /opt/rumi/.env
+          test -f /opt/rumi/config/character.txt
+          test -f /opt/rumi/config/chat-system-prompt.txt
+
+          podman network exists mem0-network
+
+      - name: Build application image
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          podman build \
+            -t localhost/chatagentbackend:latest \
+            .
+
+      - name: Deploy application container
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          podman rm -f chatagentbackend || true
+
+          podman run -d \
+            --name chatagentbackend \
+            --network mem0-network \
+            --restart=unless-stopped \
+            --env-file /opt/rumi/.env \
+            -v /opt/rumi/config:/app/config:Z \
+            -p 8080:8080 \
+            localhost/chatagentbackend:latest
+
+      - name: Verify deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          sleep 5
+
+          podman ps --filter name=chatagentbackend
+
+          if [ "$(podman inspect -f '{{.State.Running}}' chatagentbackend)" != "true" ]; then
+            echo "Application container failed to start."
+            podman logs --tail 100 chatagentbackend
+            exit 1
+          fi
+
+          echo "Application container is running."
