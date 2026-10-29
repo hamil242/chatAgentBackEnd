@@ -1,0 +1,27 @@
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local character prompts and runtime configuration
+/config/
+
+# Gradle build output and local state
+.gradle/
+build/
+bin/
+out/
+
+# IDE settings
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+
+# Operating-system and log files
+.DS_Store
+Thumbs.db
+*.log

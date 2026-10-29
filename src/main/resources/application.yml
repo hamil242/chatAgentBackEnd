@@ -1,0 +1,55 @@
+server:
+  port: 8080
+
+mem0:
+  base-url: ${MEM0_BASE_URL:}
+  api-key: ${MEM0_API_KEY:}
+  user-id: ${MEM0_USER_ID:default-user}
+  top-k: ${MEM0_TOP_K:5}
+
+openrouter:
+  base-url: ${OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}
+  api-key: ${OPENROUTER_API_KEY:}
+  model: ${OPENROUTER_MODEL:}
+
+llama:
+  base-url: ${LLAMA_BASE_URL}
+  model: ${LLAMA_MODEL:}
+
+character:
+  time-zone: ${CHARACTER_TIME_ZONE:${CHARACTER_THOUGHT_TIME_ZONE:America/Detroit}}
+  prompt-file: ${CHARACTER_PROMPT_FILE:config/character.txt}
+  chat-prompt-file: ${CHARACTER_CHAT_PROMPT_FILE:config/chat-system-prompt.txt}
+  llama-chat-prompt-file: ${CHARACTER_LLAMA_CHAT_PROMPT_FILE:config/llama-chat-system-prompt.txt}
+  thought-prompt-file: ${CHARACTER_THOUGHT_PROMPT_FILE:config/thought-prompt.txt}
+  thought-file: ${CHARACTER_THOUGHT_FILE:config/character-thoughts.jsonl}
+  thought:
+    quiet-period-ms: ${CHARACTER_THOUGHT_QUIET_PERIOD_MS:30000}
+    conversation-max-age-ms: ${CHARACTER_THOUGHT_CONVERSATION_MAX_AGE_MS:600000}
+    interval-ms: ${CHARACTER_THOUGHT_INTERVAL_MS:900000}
+    # Autonomous thoughts pause overnight; conversation-triggered reflections still run.
+    sleep-start: ${CHARACTER_THOUGHT_SLEEP_START:00:00}
+    sleep-end: ${CHARACTER_THOUGHT_SLEEP_END:08:00}
+    time-zone: ${CHARACTER_THOUGHT_TIME_ZONE:${CHARACTER_TIME_ZONE:America/Detroit}}
+    enabled: false
+
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope:
+              - openid
+              - profile
+              - email
+  datasource:
+    url: ${CHAR_DB_URL}
+    username: ${CHAR_DB_NAME}
+    password: ${CHAR_AGENT_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
