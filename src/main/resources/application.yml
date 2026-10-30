@@ -1,5 +1,6 @@
 server:
   port: 8080
+  forward-headers-strategy: framework
 
 mem0:
   base-url: ${MEM0_BASE_URL:}
