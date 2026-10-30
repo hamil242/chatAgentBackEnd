@@ -113,3 +113,5 @@ Once this works, the natural next step is to separate the character configuratio
 - Unity/VRM client
 
 That can all be added without changing the basic orchestration.
+
+test deploy
