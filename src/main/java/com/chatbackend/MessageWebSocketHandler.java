@@ -16,8 +16,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Component
 public class MessageWebSocketHandler extends TextWebSocketHandler {
 
-    private static final Logger LOGGER
-            = LoggerFactory.getLogger(MessageWebSocketHandler.class);
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(MessageWebSocketHandler.class);
 
     private final ObjectMapper objectMapper;
 
@@ -32,7 +32,19 @@ public class MessageWebSocketHandler extends TextWebSocketHandler {
             WebSocketSession session,
             TextMessage message) {
 
-        LOGGER.debug("WebSocket received from {}: {}", session.getId(), message.getPayload());
+        LOGGER.debug(
+                "WebSocket received from {}: {}",
+                session.getId(),
+                message.getPayload());
+    }
+
+    @Override
+    public void afterConnectionEstablished(WebSocketSession session) {
+        unitySession = session;
+
+        LOGGER.info(
+                "Unity WebSocket connected: {}",
+                session.getId());
     }
 
     @Override
@@ -40,20 +52,21 @@ public class MessageWebSocketHandler extends TextWebSocketHandler {
             WebSocketSession session,
             CloseStatus status) {
 
-        LOGGER.info("Unity WebSocket disconnected: {} ({})", session.getId(), status);
-    }
+        // Only clear the session if this is still the active connection.
+        if (session.equals(unitySession)) {
+            unitySession = null;
+        }
 
-    @Override
-    public void afterConnectionEstablished(WebSocketSession session) {
-
-        unitySession = session;
-
-        LOGGER.info("Unity WebSocket connected: {}", session.getId());
+        LOGGER.info(
+                "Unity WebSocket disconnected: {} (code={}, reason={})",
+                session.getId(),
+                status.getCode(),
+                status.getReason());
     }
 
     public void sendToUnity(CharacterResponse response) {
-
         WebSocketSession currentSession = unitySession;
+
         if (currentSession == null || !currentSession.isOpen()) {
             LOGGER.warn("Unity WebSocket is not connected.");
             return;
@@ -61,9 +74,18 @@ public class MessageWebSocketHandler extends TextWebSocketHandler {
 
         try {
             String json = objectMapper.writeValueAsString(response);
-            currentSession.sendMessage(new TextMessage(json));
+
+            synchronized (currentSession) {
+                if (!currentSession.isOpen()) {
+                    LOGGER.warn("Unity WebSocket closed before response could be sent.");
+                    return;
+                }
+
+                currentSession.sendMessage(new TextMessage(json));
+            }
 
             LOGGER.debug("Sent response to Unity: {}", json);
+
         } catch (IOException e) {
             LOGGER.error("Failed to send response to Unity.", e);
         }
