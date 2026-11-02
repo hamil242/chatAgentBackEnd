@@ -21,8 +21,9 @@ public class SecurityConfig {
                         )
                 )
                 .authorizeHttpRequests(auth -> auth
+                        // These endpoints establish an authenticated session, so they
+                        // must remain reachable before a user has logged in.
                         .requestMatchers(
-                                "/interaction",
                                 "/api/auth/transactions",
                                 "/api/auth/transactions/**",
                                 "/auth/start",
@@ -30,7 +31,9 @@ public class SecurityConfig {
                                 "/oauth2/**",
                                 "/login/oauth2/**"
                         ).permitAll()
-                        .anyRequest().permitAll()
+                        // Protect every application endpoint (including WebSocket
+                        // handshakes) unless it is explicitly part of the login flow.
+                        .anyRequest().authenticated()
                 )
                 .oauth2Login(oauth ->
                         oauth.defaultSuccessUrl("/login/success", true)
