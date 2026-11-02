@@ -62,6 +62,7 @@ public class AuthTransactionController {
         body.put("appUserId", transaction.appUserId());
         body.put("email", transaction.email());
         body.put("name", transaction.name());
+        body.put("accessToken", transaction.accessToken());
 
         return ResponseEntity.ok(body);
     }

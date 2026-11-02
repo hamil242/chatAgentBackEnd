@@ -23,7 +23,8 @@ public class AuthTransactionService {
             String subject,
             String email,
             String name,
-            String appUserId
+            String appUserId,
+            String accessToken
             ) {}
 
     private final Map<String, Transaction> transactions
@@ -41,7 +42,8 @@ public class AuthTransactionService {
                 null, // subject
                 null, // email
                 null, // name
-                null // appUserId
+                null, // appUserId
+                null // accessToken
         );
 
         transactions.put(id, transaction);
@@ -69,7 +71,8 @@ public class AuthTransactionService {
             String subject,
             String email,
             String name,
-            String appUserId) {
+            String appUserId,
+            String accessToken) {
 
         Transaction current = find(id);
 
@@ -85,7 +88,8 @@ public class AuthTransactionService {
                 subject,
                 email,
                 name,
-                appUserId
+                appUserId,
+                accessToken
         );
 
         return transactions.replace(id, current, completed);

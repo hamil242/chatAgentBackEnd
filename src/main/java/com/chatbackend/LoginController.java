@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.chatbackend.dao.AppUser;
 import com.chatbackend.service.AppUserService;
+import com.chatbackend.service.AppAccessTokenService;
 import com.chatbackend.service.AuthTransactionService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,12 +21,15 @@ public class LoginController {
 
     private final AuthTransactionService authTransactionService;
     private final AppUserService appUserService;
+    private final AppAccessTokenService appAccessTokenService;
 
     public LoginController(
             AuthTransactionService authTransactionService,
-            AppUserService appUserService) {
+            AppUserService appUserService,
+            AppAccessTokenService appAccessTokenService) {
         this.authTransactionService = authTransactionService;
         this.appUserService = appUserService;
+        this.appAccessTokenService = appAccessTokenService;
     }
 
     @GetMapping("/login/success")
@@ -52,12 +56,15 @@ public class LoginController {
             Object id = session.getAttribute("AUTH_TRANSACTION_ID");
 
             if (id instanceof String transactionId) {
+                String accessToken = appAccessTokenService.issue(
+                        appUser.getId().toString());
                 boolean completed = authTransactionService.complete(
                         transactionId,
                         user.getSubject(),
                         user.getEmail(),
                         user.getFullName(),
-                        appUser.getId().toString()
+                        appUser.getId().toString(),
+                        accessToken
                 );
 
                 if (completed) {

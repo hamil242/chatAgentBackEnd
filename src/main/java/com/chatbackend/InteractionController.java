@@ -2,6 +2,7 @@ package com.chatbackend;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,22 +36,35 @@ public class InteractionController {
     }
 
     @PostMapping
-    public void interaction(@RequestBody Interaction interaction) {
+    public void interaction(
+            @RequestBody Interaction interaction,
+            Authentication authentication) {
 
-        LOGGER.debug("Received interaction: {}", interaction);
-
-        characterConversationQueue.enqueue(
+        Interaction authenticatedInteraction = new Interaction(
+                interaction.id(),
                 interaction.source(),
                 interaction.type(),
                 interaction.text(),
                 interaction.gesture(),
                 interaction.userId(),
-                interaction.appUserId()
+                authentication.getName(),
+                interaction.createdAt());
+
+        LOGGER.debug("Received interaction: {}", authenticatedInteraction);
+
+        characterConversationQueue.enqueue(
+                authenticatedInteraction.source(),
+                authenticatedInteraction.type(),
+                authenticatedInteraction.text(),
+                authenticatedInteraction.gesture(),
+                authenticatedInteraction.userId(),
+                authenticatedInteraction.appUserId()
         );
 
-        if (interaction.text() != null) {
+        if (authenticatedInteraction.text() != null) {
             chatService.chat();
-            characterThoughtService.onConversationActivity(interaction.appUserId());
+            characterThoughtService.onConversationActivity(
+                    authenticatedInteraction.appUserId());
         }
     }
 }
