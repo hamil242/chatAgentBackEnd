@@ -182,9 +182,7 @@ public class CharacterThoughtService {
                         userId,
                         maxAge);
 
-        // TODO: Make CharacterMemoryQueue user-specific before enabling
-        // multiple accounts, otherwise this context is shared.
-        String ongoingContext = memoryQueue.getTopContext(5);
+        String ongoingContext = memoryQueue.getTopContext(userId, 5);
 
         String prompt = buildPrompt(
                 characterPrompt.getPrompt(),
@@ -201,8 +199,8 @@ public class CharacterThoughtService {
                 && response.memory() != null
                 && !response.memory().isBlank()) {
 
-            // TODO: Add userId to CharacterMemoryQueue.enqueue().
             memoryQueue.enqueue(
+                    userId,
                     response.type(),
                     response.memory(),
                     response.importance(),

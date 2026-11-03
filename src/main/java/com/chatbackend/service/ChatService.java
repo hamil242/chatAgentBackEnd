@@ -51,9 +51,10 @@ public class ChatService {
                 this.webSocketHandler = webSocketHandler;
         }
 
-        public void chat() {
+        public void chat(String appUserId) {
 
-                Interaction interaction = characterConversationQueue.getNewestInteraction();
+                Interaction interaction = characterConversationQueue
+                                .getNewestInteraction(appUserId);
 
                 // Long-term memory from Mem0
                 String memoryContext;
@@ -64,12 +65,15 @@ public class ChatService {
                 LOGGER.debug("Memory Context: {}", memoryContext);
 
                 // Short-term conversation context
-                String shortTermContext = shortTermMemory.getFormattedContext();
+                String shortTermContext = shortTermMemory.getFormattedContext(
+                                interaction.appUserId());
 
                 LOGGER.debug("Short Term Context: {}", shortTermContext);
 
                 // Character's current internal thoughts / working memory
-                String internalThoughtContext = memoryQueue.getTopContext(5);
+                String internalThoughtContext = memoryQueue.getTopContext(
+                                interaction.appUserId(),
+                                5);
 
                 LOGGER.debug("Internal Thought Context: {}", shortTermContext);
 
@@ -114,6 +118,7 @@ public class ChatService {
 
                 // Add completed exchange to short-term memory
                 shortTermMemory.add(
+                                interaction.appUserId(),
                                 interaction.text(),
                                 characterResponse.dialogue());
 

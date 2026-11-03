@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
@@ -16,20 +18,23 @@ public class CharacterConversationQueue {
 
     private static final int MAX_INTERACTIONS = 5;
 
-    private final ArrayDeque<Interaction> queue = new ArrayDeque<>();
+    private final Map<String, ArrayDeque<Interaction>> queuesByUser =
+            new ConcurrentHashMap<>();
     private final AtomicLong nextId = new AtomicLong(1);
 
     /**
      * Adds an interaction to the rolling conversation window. The oldest
      * interaction is removed when the queue is full.
      */
-    public synchronized void enqueue(
+    public void enqueue(
             String source,
             String type,
             String text,
             String gesture,
             String userId,
             String appUserId) {
+
+        ArrayDeque<Interaction> queue = queueFor(appUserId);
 
         long id = nextId.getAndIncrement();
         Instant createdAt = Instant.now();
@@ -45,23 +50,30 @@ public class CharacterConversationQueue {
                 createdAt
         );
 
-        while (queue.size() >= MAX_INTERACTIONS) {
-            queue.removeFirst();
-        }
+        synchronized (queue) {
+            while (queue.size() >= MAX_INTERACTIONS) {
+                queue.removeFirst();
+            }
 
-        queue.addLast(interaction);
+            queue.addLast(interaction);
+        }
     }
 
     /**
      * Returns the newest interactions in chronological order. Does not remove
      * them from the queue.
      */
-    public synchronized String getTopContext(int limit) {
+    public String getTopContext(String appUserId, int limit) {
         if (limit <= 0) {
             return "";
         }
 
-        List<Interaction> snapshot = List.copyOf(queue);
+        ArrayDeque<Interaction> queue = queueFor(appUserId);
+        List<Interaction> snapshot;
+
+        synchronized (queue) {
+            snapshot = List.copyOf(queue);
+        }
 
         int start = Math.max(0, snapshot.size() - limit);
 
@@ -75,12 +87,8 @@ public class CharacterConversationQueue {
      * Returns interactions that are still within the freshness window.
      */
     public synchronized List<Interaction> getCurrentConversation(
-            String userId,
+            String appUserId,
             Duration maxAge) {
-
-        if (userId == null || userId.isBlank()) {
-            throw new IllegalArgumentException("userId is required");
-        }
 
         if (maxAge == null || maxAge.isNegative()) {
             throw new IllegalArgumentException(
@@ -89,8 +97,15 @@ public class CharacterConversationQueue {
 
         Instant cutoff = Instant.now().minus(maxAge);
 
-        return queue.stream()
-                .filter(interaction -> userId.equals(interaction.userId()))
+        ArrayDeque<Interaction> queue = queueFor(appUserId);
+        List<Interaction> snapshot;
+
+        synchronized (queue) {
+            snapshot = List.copyOf(queue);
+        }
+
+        return snapshot.stream()
+                .filter(interaction -> appUserId.equals(interaction.appUserId()))
                 .filter(interaction -> interaction.createdAt() != null
                         && !interaction.createdAt().isBefore(cutoff))
                 .toList();
@@ -100,10 +115,10 @@ public class CharacterConversationQueue {
      * Formats only fresh interactions for CharacterThoughtService.
      */
     public String getCurrentConversationContext(
-            String userId,
+            String appUserId,
             Duration maxAge) {
 
-        return getCurrentConversation(userId, maxAge).stream()
+        return getCurrentConversation(appUserId, maxAge).stream()
                 .map(this::formatInteraction)
                 .collect(Collectors.joining("\n"));
     }
@@ -111,15 +126,33 @@ public class CharacterConversationQueue {
     /**
      * Returns the newest interaction without removing it.
      */
-    public synchronized Interaction getNewestInteraction() {
-        return queue.peekLast();
+    public Interaction getNewestInteraction(String appUserId) {
+        ArrayDeque<Interaction> queue = queueFor(appUserId);
+
+        synchronized (queue) {
+            return queue.peekLast();
+        }
     }
 
     /**
      * Returns the number of interactions currently retained.
      */
-    public synchronized int size() {
-        return queue.size();
+    public int size(String appUserId) {
+        ArrayDeque<Interaction> queue = queueFor(appUserId);
+
+        synchronized (queue) {
+            return queue.size();
+        }
+    }
+
+    private ArrayDeque<Interaction> queueFor(String appUserId) {
+        if (appUserId == null || appUserId.isBlank()) {
+            throw new IllegalArgumentException("appUserId is required");
+        }
+
+        return queuesByUser.computeIfAbsent(
+                appUserId,
+                ignored -> new ArrayDeque<>());
     }
 
     private String formatInteraction(Interaction interaction) {

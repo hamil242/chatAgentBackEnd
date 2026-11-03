@@ -62,7 +62,7 @@ public class InteractionController {
         );
 
         if (authenticatedInteraction.text() != null) {
-            chatService.chat();
+            chatService.chat(authenticatedInteraction.appUserId());
             characterThoughtService.onConversationActivity(
                     authenticatedInteraction.appUserId());
         }
