@@ -27,6 +27,7 @@ public class SecurityConfig {
                         // Native API calls use the app access token, not the browser
                         // OAuth session or a user ID supplied in JSON.
                         .requestMatchers("/interaction").hasRole("USER")
+                        .requestMatchers("/api/auth/session").hasRole("USER")
                         // These endpoints establish an authenticated session, so they
                         // must remain reachable before a user has logged in.
                         .requestMatchers(
